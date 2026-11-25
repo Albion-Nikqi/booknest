@@ -1,7 +1,7 @@
 from django.db import models
 from django.contrib.auth.models import User
-from django.core.exceptions import ValidationError
-
+from django.core.exceptions import ValidationError as DjangoValidationError
+from rest_framework.exceptions import ValidationError as DRFValidationError
 
 class Author(models.Model):
     first_name = models.CharField(max_length=100)
@@ -41,19 +41,16 @@ class Book(models.Model):
     def clean(self):
         super().clean()
         if self.pk:
-            # Merr librin e vjetër nga databaza për të krahasuar total_copies
-            old_book = Book.objects.get(pk=self.pk)
             active_loans_count = self.loans.filter(returned_at__isnull=True).count()
-            
-            # Rregulla 10: total_copies nuk mund të bëhet më i vogël se huazimet aktive
             if self.total_copies < active_loans_count:
-        
-                raise ValidationError(f"Total copies s'mund të jetë më i vogël se huazimet aktive ({active_loans_count}).")
-    
+                raise DRFValidationError(
+                    f"Total copies s'mund te jete me i vogel se huazimet aktive ({active_loans_count})."
+                )
+
     def delete(self, *args, **kwargs):
         active_loans_count = self.loans.filter(returned_at__isnull=True).count()
         if active_loans_count > 0:
-            raise ValidationError("Ky libër ka huazime aktive dhe nuk mund të fshihet.")
+            raise DRFValidationError("Ky liber ka huazime aktive dhe nuk mund te fshihet.")
         super().delete(*args, **kwargs)
 
     def save(self, *args, **kwargs):

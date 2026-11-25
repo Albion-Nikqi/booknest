@@ -9,6 +9,7 @@ from django.utils import timezone
 from rest_framework import status
 from rest_framework.views import APIView
 from django.db.models import Count
+from django.db.models import Count, Q
 
 
 class AuthorViewSet(viewsets.ModelViewSet):
@@ -26,10 +27,61 @@ class BookViewSet(viewsets.ModelViewSet):
     serializer_class = BookSerializer
     permission_classes = [IsLibrarianOrReadOnly]
 
+    def get_queryset(self):
+        qs = Book.objects.all()
+
+        search = self.request.query_params.get('search')
+        if search:
+            qs = qs.filter(
+                Q(title__icontains=search)
+                | Q(isbn__icontains=search)
+                | Q(author__first_name__icontains=search)
+                | Q(author__last_name__icontains=search)
+            )
+
+        genre = self.request.query_params.get('genre')
+        if genre:
+            qs = qs.filter(genres__id=genre)
+
+        author = self.request.query_params.get('author')
+        if author:
+            qs = qs.filter(author_id=author)
+
+        available = self.request.query_params.get('available')
+        if available and available.lower() == 'true':
+            qs = qs.filter(available_copies__gt=0)
+
+        return qs.distinct()
+
 class LoanViewSet(viewsets.ModelViewSet):
     queryset = Loan.objects.all()
     serializer_class = LoanSerializer
     permission_classes = [permissions.IsAuthenticated]
+
+    def get_queryset(self):
+        user = self.request.user
+        today = timezone.now().date()
+
+        if self.action in ['return_book', 'return_loan']:
+            return Loan.objects.all()
+
+        if user.is_staff:
+            qs = Loan.objects.all()
+            member_id = self.request.query_params.get('member')
+            if member_id:
+                qs = qs.filter(member_id=member_id)
+        else:
+            qs = Loan.objects.filter(member=user)
+
+        status_param = self.request.query_params.get('status')
+        if status_param == 'active':
+            qs = qs.filter(returned_at__isnull=True)
+        elif status_param == 'returned':
+            qs = qs.filter(returned_at__isnull=False)
+        elif status_param == 'overdue':
+            qs = qs.filter(returned_at__isnull=True, due_date__lt=today)
+
+        return qs
 
     @action(detail=True, methods=['post'])
     def return_book(self, request, pk=None):
@@ -59,6 +111,10 @@ class LoanViewSet(viewsets.ModelViewSet):
         book.save()
 
         return Response({'message': 'Libri u kthye me sukses..'}, status=status.HTTP_200_OK)
+
+    @action(detail=True, methods=['post'], url_path='return')
+    def return_loan(self, request, pk=None):
+        return self.return_book(request, pk=pk)
 
 class RegisterView(generics.CreateAPIView):
     queryset = User.objects.all()

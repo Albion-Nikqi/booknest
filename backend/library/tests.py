@@ -1,7 +1,7 @@
 from django.urls import reverse
 from django.utils import timezone
 from django.contrib.auth.models import User
-from django.core.exceptions import ValidationError
+from rest_framework.exceptions import ValidationError as DRFValidationError
 from rest_framework import status
 from rest_framework.test import APITestCase
 from .models import Author, Genre, Book, Loan
@@ -58,7 +58,7 @@ class BookNestBusinessRulesTests(APITestCase):
     def test_02_catalog_permissions_rule_11(self):
         self.client.force_authenticate(user=self.member1)
         res_forbidden = self.client.post('/api/books/', {
-            'title': 'Libër Test', 'isbn': '1111111111111', 'author': self.author.id
+            'title': 'Liber Test', 'isbn': '1111111111111', 'author': self.author.id
         })
         self.assertEqual(res_forbidden.status_code, status.HTTP_403_FORBIDDEN)
 
@@ -140,9 +140,13 @@ class BookNestBusinessRulesTests(APITestCase):
             book=self.book1, member=self.member1,
             due_date=timezone.now().date() + timezone.timedelta(days=14)
         )
-        with self.assertRaises(ValidationError):
+        with self.assertRaises(DRFValidationError):
             self.book1.delete()
 
+        self.client.force_authenticate(user=self.librarian)
+        res = self.client.delete(f'/api/books/{self.book1.id}/')
+        self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
+        
     def test_11_stats_endpoint_permissions_and_data(self):
         self.client.force_authenticate(user=self.member1)
         res_member = self.client.get('/api/stats/')
