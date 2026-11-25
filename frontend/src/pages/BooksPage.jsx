@@ -3,19 +3,33 @@ import apiClient from '../api/client';
 import { useAuth } from '../context/AuthContext';
 
 export function BooksPage() {
-  const [books, setBooks] = useState([]); 
-  const [search, setSearch] = useState(''); 
+  const [books, setBooks] = useState([]);
+  const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(''); 
-  const [success, setSuccess] = useState(''); 
-  const [borrowingId, setBorrowingId] = useState(null); 
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
+  const [borrowingId, setBorrowingId] = useState(null);
+  const [pageInfo, setPageInfo] = useState({ count: 0, next: null, previous: null });
 
-  const { isAuthenticated } = useAuth(); 
+  const { isAuthenticated } = useAuth();
 
-  const fetchBooks = async () => {
+  const fetchBooks = async (url = '/books/') => {
     try {
-      const res = await apiClient.get('/books/');
-      setBooks(res.data);
+      setLoading(true);
+      setError('');
+      const res = await apiClient.get(url);
+
+      if (Array.isArray(res.data)) {
+        setBooks(res.data);
+        setPageInfo({ count: res.data.length, next: null, previous: null });
+      } else {
+        setBooks(Array.isArray(res.data?.results) ? res.data.results : []);
+        setPageInfo({
+          count: res.data?.count ?? 0,
+          next: res.data?.next ?? null,
+          previous: res.data?.previous ?? null,
+        });
+      }
     } catch (err) {
       setError('Nuk u arrit te ngarkohen librat.');
     } finally {
@@ -35,13 +49,12 @@ export function BooksPage() {
     try {
       await apiClient.post('/loans/', { book: bookId });
       setSuccess('Libri u huazua me sukses! Afati i kthimit eshte 14 dite.');
-      await fetchBooks(); 
+      await fetchBooks();
     } catch (err) {
       const data = err.response?.data;
       if (typeof data === 'string') {
         setError(data);
       } else if (data && typeof data === 'object') {
-
         const firstMsg =
           data.detail ||
           (Array.isArray(data.non_field_errors) && data.non_field_errors[0]) ||
@@ -135,6 +148,26 @@ export function BooksPage() {
               </div>
             </div>
           ))}
+        </div>
+      )}
+
+      {(pageInfo.previous || pageInfo.next) && (
+        <div style={{ display: 'flex', gap: '10px', marginTop: '16px', alignItems: 'center' }}>
+          <button
+            type="button"
+            disabled={!pageInfo.previous || loading}
+            onClick={() => fetchBooks(pageInfo.previous)}
+          >
+            Faqja e meparshme
+          </button>
+          <span>Totali: {pageInfo.count}</span>
+          <button
+            type="button"
+            disabled={!pageInfo.next || loading}
+            onClick={() => fetchBooks(pageInfo.next)}
+          >
+            Faqja tjeter
+          </button>
         </div>
       )}
     </div>

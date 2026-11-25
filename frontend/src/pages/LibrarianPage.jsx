@@ -1,19 +1,36 @@
 import { useState, useEffect } from 'react';
 import apiClient from '../api/client';
 
+const extractList = (data) => {
+  if (Array.isArray(data)) return data;
+  if (Array.isArray(data?.results)) return data.results;
+  return [];
+};
+
+const getApiError = (err, fallback) => {
+  const data = err.response?.data;
+  if (typeof data === 'string') return data;
+  if (data && typeof data === 'object') {
+    const firstMsg =
+      data.detail ||
+      (Array.isArray(data.non_field_errors) && data.non_field_errors[0]) ||
+      Object.values(data).flat()[0];
+    if (firstMsg) return String(firstMsg);
+  }
+  return fallback;
+};
+
 export function LibrarianPage() {
-  const [stats, setStats] = useState(null); 
-  const [authors, setAuthors] = useState([]); 
+  const [stats, setStats] = useState(null);
+  const [authors, setAuthors] = useState([]);
   const [genres, setGenres] = useState([]);
-  const [loading, setLoading] = useState(true); 
-  const [error, setError] = useState(''); 
-  const [success, setSuccess] = useState(''); 
-  
-  
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
+
   const [authorName, setAuthorName] = useState('');
   const [authorBio, setAuthorBio] = useState('');
-
- const [genreName, setGenreName] = useState('');
+  const [genreName, setGenreName] = useState('');
 
   // Forma per liber te ri
   const [title, setTitle] = useState('');
@@ -22,25 +39,29 @@ export function LibrarianPage() {
   const [selectedGenres, setSelectedGenres] = useState([]);
   const [totalCopies, setTotalCopies] = useState(1);
 
-  // Merr statistikat, autoret dhe zhanret nga backend-i
-  const loadLibrarianData = async () => {
+  const loadLibrarianData = async (preferredAuthorId = '') => {
     try {
+      setError('');
       const [statsRes, authorsRes, genresRes] = await Promise.all([
         apiClient.get('/stats/'),
         apiClient.get('/authors/'),
         apiClient.get('/genres/'),
       ]);
 
-      setStats(statsRes.data);
-      setAuthors(authorsRes.data);
-      setGenres(genresRes.data);
+      const authorsList = extractList(authorsRes.data);
+      const genresList = extractList(genresRes.data);
 
-      // Vendos autorin e pare si vlera te paracaktuar nese nuk eshte zgjedhur ende
-      if (authorsRes.data.length > 0 && !authorId) {
-        setAuthorId(String(authorsRes.data[0].id));
+      setStats(statsRes.data || null);
+      setAuthors(authorsList);
+      setGenres(genresList);
+
+      if (preferredAuthorId) {
+        setAuthorId(String(preferredAuthorId));
+      } else if (authorsList.length > 0) {
+        setAuthorId((prev) => prev || String(authorsList[0].id));
       }
     } catch (err) {
-      setError('Nuk u arrit te ngarkohen te dhenat e bibliotekarit.');
+      setError(getApiError(err, 'Nuk u arrit te ngarkohen te dhenat e bibliotekarit.'));
     } finally {
       setLoading(false);
     }
@@ -50,14 +71,12 @@ export function LibrarianPage() {
     loadLibrarianData();
   }, []);
 
-  // Nderron zgjedhjen e nje zhanri (shton ose heq ID-ne)
   const toggleGenre = (genreId) => {
     setSelectedGenres((prev) =>
       prev.includes(genreId) ? prev.filter((id) => id !== genreId) : [...prev, genreId]
     );
   };
 
-  // Shton autor te ri (POST /api/authors/)
   const handleAddAuthor = async (e) => {
     e.preventDefault();
     setError('');
@@ -68,17 +87,16 @@ export function LibrarianPage() {
         name: authorName,
         bio: authorBio,
       });
+      const createdId = res.data?.id ? String(res.data.id) : '';
       setAuthorName('');
       setAuthorBio('');
-      setAuthorId(String(res.data.id));
       setSuccess('Autori u shtua me sukses.');
-      await loadLibrarianData();
+      await loadLibrarianData(createdId);
     } catch (err) {
-      setError('Shtimi i autorit deshtoi.');
+      setError(getApiError(err, 'Shtimi i autorit deshtoi.'));
     }
   };
 
-  // Shton zhaner te ri (POST /api/genres/)
   const handleAddGenre = async (e) => {
     e.preventDefault();
     setError('');
@@ -90,11 +108,10 @@ export function LibrarianPage() {
       setSuccess('Zhanri u shtua me sukses.');
       await loadLibrarianData();
     } catch (err) {
-      setError('Shtimi i zhanrit deshtoi.');
+      setError(getApiError(err, 'Shtimi i zhanrit deshtoi.'));
     }
   };
 
-  // Shton liber te ri (POST /api/books/)
   const handleAddBook = async (e) => {
     e.preventDefault();
     setError('');
@@ -115,16 +132,7 @@ export function LibrarianPage() {
       setSuccess('Libri u shtua me sukses ne katalog.');
       await loadLibrarianData();
     } catch (err) {
-      const data = err.response?.data;
-      if (data && typeof data === 'object') {
-        const firstMsg =
-          data.detail ||
-          (Array.isArray(data.non_field_errors) && data.non_field_errors[0]) ||
-          Object.values(data).flat()[0];
-        setError(String(firstMsg || 'Shtimi i librit deshtoi.'));
-      } else {
-        setError('Shtimi i librit deshtoi.');
-      }
+      setError(getApiError(err, 'Shtimi i librit deshtoi.'));
     }
   };
 
@@ -151,7 +159,7 @@ export function LibrarianPage() {
           <h3 style={{ marginTop: 0 }}>Statistikat</h3>
           <p style={{ margin: '4px 0' }}>
             <strong>Totali i librave:</strong> {stats.total_books ?? '-'} |{' '}
-            <strong>Kopje te lira:</strong> {stats.available_copies ?? '-'}
+            <strong>Anetare:</strong> {stats.total_members ?? stats.available_copies ?? '-'}
           </p>
           <p style={{ margin: '4px 0' }}>
             <strong>Huazime aktive:</strong> {stats.active_loans ?? '-'} |{' '}
@@ -192,7 +200,7 @@ export function LibrarianPage() {
               <option value="">Zgjedh autorin</option>
               {authors.map((a) => (
                 <option key={a.id} value={a.id}>
-                  {a.name}
+                  {a.name || `${a.first_name || ''} ${a.last_name || ''}`.trim() || `Autori #${a.id}`}
                 </option>
               ))}
             </select>
