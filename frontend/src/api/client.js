@@ -7,7 +7,7 @@ const apiClient = axios.create({
     headers: {
         'Content-Type': 'application/json',
     },
-})
+});
 
 apiClient.interceptors.request.use(
     (config) => {
@@ -21,41 +21,65 @@ apiClient.interceptors.request.use(
 );
 
 let isRefreshing = false;
+let failedQueue = [];
+
+const processQueue = (error, token = null) => {
+    failedQueue.forEach((prom) => {
+        if (error) {
+            prom.reject(error);
+        } else {
+            prom.resolve(token);
+        }
+    });
+    failedQueue = [];
+};
 
 apiClient.interceptors.response.use(
     (response) => response,
     async (error) => {
         const originalRequest = error.config;
-        
+
         if (
-            error.response?.status == 401 && 
+            error.response?.status === 401 &&
             !originalRequest._retry &&
-            localStorage.getItem('refresh_token') && 
-            !isRefreshing
-        ){
+            localStorage.getItem('refresh_token')
+        ) {
+            if (isRefreshing) {
+                return new Promise((resolve, reject) => {
+                    failedQueue.push({ resolve, reject });
+                })
+                    .then((token) => {
+                        originalRequest.headers.Authorization = `Bearer ${token}`;
+                        return apiClient(originalRequest);
+                    })
+                    .catch((err) => Promise.reject(err));
+            }
+
             originalRequest._retry = true;
             isRefreshing = true;
 
             try {
-                const refreshtoken = localStorage.getItem('refresh_token');
+                const refreshToken = localStorage.getItem('refresh_token');
                 const res = await axios.post(`${API_BASE_URL}/auth/token/refresh/`, {
-                    refresh: refreshtoken,
+                    refresh: refreshToken,
                 });
-                
+
                 const newAccessToken = res.data.access;
                 localStorage.setItem('access_token', newAccessToken);
+                processQueue(null, newAccessToken);
 
                 originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
-                isRefreshing = false;
-
                 return apiClient(originalRequest);
-            }catch (refreshError){
-                isRefreshing = false;
+            } catch (refreshError) {
+                processQueue(refreshError, null);
                 localStorage.removeItem('access_token');
                 localStorage.removeItem('refresh_token');
                 return Promise.reject(refreshError);
+            } finally {
+                isRefreshing = false;
             }
         }
+
         return Promise.reject(error);
     }
 );

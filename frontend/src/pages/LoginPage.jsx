@@ -1,40 +1,39 @@
-import { useState } from "react";
-import { useNavigate, Link } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
+import { useState } from 'react'
+import { useNavigate, Link } from 'react-router-dom'
+import { useAuth } from '../context/AuthContext'
 
 export function LoginPage() {
-    const [username, setUsername] = useState('');
-    const [password, setPassword] = useState('');
-    const [error, setError] = useState('');
-    const [submitting, setSubmitting] = useState(false);
+  const [username, setUsername] = useState('')
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState('')
+  const [submitting, setSubmitting] = useState(false)
 
-    const { login } = useAuth();
-    const navigate = useNavigate();
+  const { login } = useAuth()
+  const navigate = useNavigate()
 
-    const handleSubmit = async (e) => {
-        e.preventDefault();
-        setError('');
-        setSubmitting(true);
-    
-        try {
-            await login(username, password);
-            navigate('/');
-        }catch (err) {
-            const detail = err.response?.detail;
-            setError(detail || 'Emri i perdoruesit ose fjalekalimi eshte gabim.');
-        }finally {
-            setSubmitting(false);
-        }
-         
-    };
+  const handleSubmit = async (e) => {
+    e.preventDefault()
+    setError('')
+    setSubmitting(true)
 
-    return (
-        <div style={{maxWidth: '400px', margin: '30px auto', padding: '20px'}}>
-            <h2>Kyqu ne BookNest</h2>
+    try {
+      await login(username, password)
+      navigate('/')
+    } catch (err) {
+      const detail = err.response?.data?.detail
+      setError(detail || 'Emri i perdoruesit ose fjalekalimi eshte gabim')
+    } finally {
+      setSubmitting(false)
+    }
+  }
 
-            {error && <p style={{color: 'red'}}>{{error}}</p>}
+  return (
+    <div style={{ maxWidth: '400px', margin: '30px auto', padding: '20px' }}>
+      <h2>Kycu ne BookNest</h2>
 
-            <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+      {error && <p style={{ color: 'red' }}>{error}</p>}
+
+      <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
         <div>
           <label>Username</label>
           <input
@@ -58,14 +57,13 @@ export function LoginPage() {
         </div>
 
         <button type="submit" disabled={submitting} style={{ padding: '10px' }}>
-          {submitting ? 'Duke u kyçur...' : 'Kyçu'}
+          {submitting ? 'Duke u kycur' : 'Kycu'}
         </button>
       </form>
 
       <p style={{ marginTop: '14px' }}>
-        Nuk ke llogari? <Link to="/register">Regjistrohu ketu</Link>
+        Nuk ke llogari <Link to="/register">Regjistrohu ketu</Link>
       </p>
     </div>
-  );
+  )
 }
-

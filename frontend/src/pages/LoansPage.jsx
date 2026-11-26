@@ -1,72 +1,72 @@
-import { useState, useEffect } from 'react';
-import apiClient from '../api/client';
+import { useState, useEffect } from 'react'
+import apiClient from '../api/client'
 
 export function LoansPage() {
-  const [loans, setLoans] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
-  const [returningId, setReturningId] = useState(null);
-  const [pageInfo, setPageInfo] = useState({ count: 0, next: null, previous: null });
+  const [loans, setLoans] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [success, setSuccess] = useState('')
+  const [returningId, setReturningId] = useState(null)
+  const [pageInfo, setPageInfo] = useState({ count: 0, next: null, previous: null })
 
   const fetchLoans = async (url = '/loans/') => {
     try {
-      setLoading(true);
-      setError('');
-      const res = await apiClient.get(url);
+      setLoading(true)
+      setError('')
+      const res = await apiClient.get(url)
 
       if (Array.isArray(res.data)) {
-        setLoans(res.data);
-        setPageInfo({ count: res.data.length, next: null, previous: null });
+        setLoans(res.data)
+        setPageInfo({ count: res.data.length, next: null, previous: null })
       } else {
-        setLoans(Array.isArray(res.data?.results) ? res.data.results : []);
+        setLoans(Array.isArray(res.data?.results) ? res.data.results : [])
         setPageInfo({
           count: res.data?.count ?? 0,
           next: res.data?.next ?? null,
           previous: res.data?.previous ?? null,
-        });
+        })
       }
     } catch (err) {
-      setError('Nuk u arrit te ngarkohen huazimet.');
+      setError('Nuk u arrit te ngarkohen huazimet')
     } finally {
-      setLoading(false);
+      setLoading(false)
     }
-  };
+  }
 
   useEffect(() => {
-    fetchLoans();
-  }, []);
+    fetchLoans()
+  }, [])
 
   const handleReturn = async (loanId) => {
-    setError('');
-    setSuccess('');
-    setReturningId(loanId);
+    setError('')
+    setSuccess('')
+    setReturningId(loanId)
 
     try {
-      await apiClient.post(`/loans/${loanId}/return/`);
-      setSuccess('Libri u kthye me sukses!');
-      await fetchLoans();
+      await apiClient.post(`/loans/${loanId}/return/`)
+      setSuccess('Libri u kthye me sukses')
+      await fetchLoans()
     } catch (err) {
-      const data = err.response?.data;
+      const data = err.response?.data
       if (typeof data === 'string') {
-        setError(data);
+        setError(data)
       } else if (data && typeof data === 'object') {
         const firstMsg =
           data.error ||
           data.detail ||
           (Array.isArray(data.non_field_errors) && data.non_field_errors[0]) ||
-          Object.values(data).flat()[0];
-        setError(String(firstMsg || 'Kthimi i librit deshtoi.'));
+          Object.values(data).flat()[0]
+        setError(String(firstMsg || 'Kthimi i librit deshtoi'))
       } else {
-        setError('Kthimi i librit deshtoi.');
+        setError('Kthimi i librit deshtoi')
       }
     } finally {
-      setReturningId(null);
+      setReturningId(null)
     }
-  };
+  }
 
   if (loading) {
-    return <p style={{ padding: '20px' }}>Duke u ngarkuar huazimet...</p>;
+    return <p style={{ padding: '20px' }}>Duke u ngarkuar huazimet</p>
   }
 
   return (
@@ -77,12 +77,12 @@ export function LoansPage() {
       {error && <p style={{ color: 'red' }}>{error}</p>}
 
       {loans.length === 0 ? (
-        <p>Nuk ka asnje huazim per te shfaqur.</p>
+        <p>Nuk ka asnje huazim per te shfaqur</p>
       ) : (
         <div style={{ display: 'grid', gap: '12px' }}>
           {loans.map((loan) => {
-            const isReturned = Boolean(loan.returned_at) || loan.status === 'returned';
-            const borrowerName = loan.member_username || loan.user_username;
+            const isReturned = Boolean(loan.returned_at) || loan.status === 'returned'
+            const borrowerName = loan.member_username || loan.user_username
 
             return (
               <div
@@ -103,14 +103,14 @@ export function LoansPage() {
                   </h3>
                   {borrowerName && (
                     <p style={{ margin: '2px 0' }}>
-                      <strong>Perdoruesi:</strong> {borrowerName}
+                      <strong>Perdoruesi</strong> {borrowerName}
                     </p>
                   )}
                   <p style={{ margin: '2px 0' }}>
-                    <strong>Afati i kthimit:</strong> {loan.due_date || '-'}
+                    <strong>Afati i kthimit</strong> {loan.due_date || '-'}
                   </p>
                   <p style={{ margin: '4px 0 0 0' }}>
-                    <strong>Statusi:</strong>{' '}
+                    <strong>Statusi</strong>{' '}
                     {isReturned
                       ? `Kthyer${loan.returned_at ? ` (${loan.returned_at})` : ''}`
                       : 'Aktiv'}
@@ -125,14 +125,14 @@ export function LoansPage() {
                       onClick={() => handleReturn(loan.id)}
                       style={{ padding: '8px 14px' }}
                     >
-                      {returningId === loan.id ? 'Duke kthyer...' : 'Kthe librin'}
+                      {returningId === loan.id ? 'Duke kthyer' : 'Kthe librin'}
                     </button>
                   ) : (
                     <span>I mbyllur</span>
                   )}
                 </div>
               </div>
-            );
+            )
           })}
         </div>
       )}
@@ -146,7 +146,7 @@ export function LoansPage() {
           >
             Faqja e meparshme
           </button>
-          <span>Totali: {pageInfo.count}</span>
+          <span>Totali {pageInfo.count}</span>
           <button
             type="button"
             disabled={!pageInfo.next || loading}
@@ -157,5 +157,5 @@ export function LoansPage() {
         </div>
       )}
     </div>
-  );
+  )
 }

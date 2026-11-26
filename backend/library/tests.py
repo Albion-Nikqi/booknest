@@ -1,7 +1,6 @@
-from django.urls import reverse
 from django.utils import timezone
 from django.contrib.auth.models import User
-from rest_framework.exceptions import ValidationError as DRFValidationError
+from django.core.exceptions import ValidationError
 from rest_framework import status
 from rest_framework.test import APITestCase
 from .models import Author, Genre, Book, Loan
@@ -9,7 +8,7 @@ from .models import Author, Genre, Book, Loan
 
 class BookNestBusinessRulesTests(APITestCase):
     def setUp(self):
-        # Krijimi i përdoruesve: 1 Bibliotekar dhe 2 Anëtarë
+        # Krijimi i perdoruesve testues
         self.librarian = User.objects.create_user(
             username='librarian1', email='lib@booknest.com', password='Password123!', is_staff=True
         )
@@ -20,7 +19,6 @@ class BookNestBusinessRulesTests(APITestCase):
             username='member2', email='m2@booknest.com', password='Password123!', is_staff=False
         )
 
-        # Krijimi i autorit, zhanrit dhe librave testues
         self.author = Author.objects.create(first_name='Ismail', last_name='Kadare', birth_year=1936)
         self.genre = Genre.objects.create(name='Roman', slug='roman')
 
@@ -140,13 +138,13 @@ class BookNestBusinessRulesTests(APITestCase):
             book=self.book1, member=self.member1,
             due_date=timezone.now().date() + timezone.timedelta(days=14)
         )
-        with self.assertRaises(DRFValidationError):
+        with self.assertRaises(ValidationError):
             self.book1.delete()
 
         self.client.force_authenticate(user=self.librarian)
         res = self.client.delete(f'/api/books/{self.book1.id}/')
         self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
-        
+
     def test_11_stats_endpoint_permissions_and_data(self):
         self.client.force_authenticate(user=self.member1)
         res_member = self.client.get('/api/stats/')

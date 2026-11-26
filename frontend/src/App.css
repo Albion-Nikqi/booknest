@@ -182,3 +182,62 @@
     border-right-color: var(--border);
   }
 }
+
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background-color: #eaf4ff;
+  color: #102a43;
+}
+
+button {
+  background-color: #1d6fd6;
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  padding: 8px 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease, transform 0.15s ease;
+}
+
+button:hover:not(:disabled) {
+  background-color: #1456ab;
+  transform: translateY(-1px);
+}
+
+button:disabled {
+  background-color: #9fb3c8;
+  color: #f0f4f8;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.btn-secondary {
+  background-color: #d9ecff;
+  color: #102a43;
+  border: 1px solid #84b6e8;
+}
+
+.btn-secondary:hover:not(:disabled) {
+  background-color: #c2e0ff;
+}
+
+.btn-danger {
+  background-color: #c83e37;
+  color: #ffffff;
+}
+
+.btn-danger:hover:not(:disabled) {
+  background-color: #a42e28;
+}
+
+input,
+select {
+  background-color: #ffffff;
+  color: #102a43;
+  border: 1px solid #90b8df;
+  border-radius: 6px;
+  padding: 7px 10px;
+}
