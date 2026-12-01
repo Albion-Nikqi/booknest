@@ -81,3 +81,7 @@ Anetare: member1 / Member123!, member2 / Member123!, member3 / Member123!
 Pamje sipas rolit: Anetaret shfletojne katalogun, menaxhojne huazimet dhe kthejne librat, ndersa bibliotekaret kane qasje ne statistika dhe ne veprimet CRUD (shtim, editim, fshirje) per libra, autore dhe zhanre.
 
 Mbushje e qendrueshme e te dhenave (seed_data): Komanda rikthen gjendjen e te dhenave shembull per katalogun dhe huazimet, duke siguruar perdoruesit, zhanret, autoret dhe librat baze per testim dhe prezantim.
+
+- **Cfare ka mbetur pa u bere (pjeset bonus):** Nuk jane perfshire Docker Compose, dokumentimi automatik i API-se (Swagger/ReDoc), ngarkimi i kopertinave te librave, radha e rezervimit dhe testet e frontend-it.
+
+- **Cfare do te permiresoja me me shume kohe:** Do te shtoja `select_for_update()` brenda `transaction.atomic()` per te shmangur problemet kur dy anetare huazojne kopjen e fundit ne te njejten kohe, si dhe do te shtoja teste automatike per React-in dhe indeksim te avancuar ne databaze.
