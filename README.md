@@ -78,9 +78,9 @@ Anetare: member1 / Member123!, member2 / Member123!, member3 / Member123!
 ## Shenime Kryesore mbi Dizajnin dhe Rregullat
 - Rregullat e biznesit ne backend: Kufizimi i huazimeve aktive, bllokimi per huazime te vonuara, parandalimi i huazimit te dyfishte aktiv te te njejtit liber, caktimi automatik i afatit 14-ditor dhe mbrojtja nga fshirja e librave me huazime aktive zbatohen ne backend per te garantuar saktesi dhe siguri te te dhenave.
 
-Pamje sipas rolit: Anetaret shfletojne katalogun, menaxhojne huazimet dhe kthejne librat, ndersa bibliotekaret kane qasje ne statistika dhe ne veprimet CRUD (shtim, editim, fshirje) per libra, autore dhe zhanre.
+- Pamje sipas rolit: Anetaret shfletojne katalogun, menaxhojne huazimet dhe kthejne librat, ndersa bibliotekaret kane qasje ne statistika dhe ne veprimet CRUD (shtim, editim, fshirje) per libra, autore dhe zhanre.
 
-Mbushje e qendrueshme e te dhenave (seed_data): Komanda rikthen gjendjen e te dhenave shembull per katalogun dhe huazimet, duke siguruar perdoruesit, zhanret, autoret dhe librat baze per testim dhe prezantim.
+- Mbushje e qendrueshme e te dhenave (seed_data): Komanda rikthen gjendjen e te dhenave shembull per katalogun dhe huazimet, duke siguruar perdoruesit, zhanret, autoret dhe librat baze per testim dhe prezantim.
 
 - **Cfare ka mbetur pa u bere (pjeset bonus):** Nuk jane perfshire Docker Compose, dokumentimi automatik i API-se (Swagger/ReDoc), ngarkimi i kopertinave te librave, radha e rezervimit dhe testet e frontend-it.
 
